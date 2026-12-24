@@ -15,7 +15,7 @@ This page describes the current code and the website. The Android file 0.9.0 is 
 - **Expiry dates are not checked.** Packages carry several dates, and the app could name the wrong one. Read text says the printed words in order, including dates, and can misread them. For food safety, medicine and allergies, ask a person.
 - **White in shade looks gray** to a camera, so OpenEyes says “white or light gray”.
 - **People mode looks for faces only.** Someone who is turned away is not noticed. It never says who it is or how they feel, and has no way to know.
-- **“I think” is not a guarantee.** It is said when the app notices its own doubt. It can also be wrong without noticing. When you move to a second page, doubts about single lines are not repeated yet.
+- **“I think” is not a guarantee.** It is said when the app notices its own doubt. It can also be wrong without noticing.
 
 ## Web and Android are not the same everywhere
 

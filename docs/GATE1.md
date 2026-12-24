@@ -25,7 +25,6 @@ Decisions from 23 December 2026, approved by the project owner with amendments. 
 |---|---|---|
 | **A second note can be missed without a sign** | 17 of 36 altered two-note pictures, before and after containment. Copies of one photo, not a real-world rate | False-single gate below. No totals and no “this is all” until it passes |
 | False money guidance | A beach sign gets “I may be seeing money” in 1 of 19 pictures without shekels or dollars | Counted and gated below. No limit was adjusted to this picture |
-| Doubts are lost on a second page of text | “Never exceed 8 tablets” can be read without a warning | First task of framing-speech-builder |
 | Android may use an online voice | `Senses.kt` picks an offline voice only if one is installed | privacy-release-builder |
 | On Android, TalkBack may cut an entry label when the phone has no voice for the language | The app then speaks through TalkBack, and protects the label only in its own voice | Wave 2 acceptance list, accessibility-evidence-builder |
 | Dangers are looked for only in “Around me” | The other modes do not run the scene models | A decision for the owner. The app must not suggest otherwise |
@@ -91,7 +90,6 @@ Doors and stairs stay beta until both of their gates pass.
 **First tasks**
 
 - evaluation-builder: a picture test that understands the whole sentence. A wrong value, an extra note, a total or a missing “I think” must fail on the web and on Android. No proven claim before it exists.
-- framing-speech-builder: keep doubts on the second page of text.
 - accessibility-evidence-builder: the first click, see below.
 
 **Wave 2 acceptance list**

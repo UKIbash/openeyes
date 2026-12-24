@@ -128,3 +128,25 @@ test('a tap on another button drops the look in progress', async () => {
   const e = new Engine(host, en); e.setMode('text');
   assert.equal(await e.tick(1000, { frame: { w: 640, h: 480 } }), 0); assert.equal(runs, 1); assert.deepEqual(said, []);
 });
+
+for (const [lang, warning, pages] of [
+  [en, 'I am not sure about this line: ', [['Dear reader.', 'Pay 450 by Monday.'], ['Office hours.', 'Closed on Friday.']]],
+  [he, 'אני לא בטוח בשורה הזאת: ', [['שלום.', 'נא לשלם ביום שני.'], ['שעות פתיחה.', 'סגור ביום שישי.']]]
+]) {
+  test('mark doubtful lines on changed pages without repeating a held page: ' + warning, async () => {
+    const spoken = [];
+    const e = new Engine({ emit: (x) => { if (x.type === 'say') spoken.push(x.text); } }, lang);
+    e.setMode('text');
+    e.still = true;
+    e.rested = () => false; // Force OCR again to exercise text-based duplicate suppression.
+    for (const page of pages) {
+      e.ocr = async (_, { onLine }) => {
+        const lines = page.map((text, i) => ({ text, sure: i === 0, quad: [] }));
+        lines.forEach(onLine);
+        return { lines };
+      };
+      for (const now of [1000, 2000]) await e.text(now, { frame: { w: 100, h: 100 } }, null, e.token);
+    }
+    assert.deepEqual(spoken, pages.flatMap(([first, second]) => [first, warning + second]));
+  });
+}
