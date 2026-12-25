@@ -14,6 +14,19 @@ import org.openeyes.app.core.Strings
 class CoreTest {
     private fun plain(v: Int) = Frame(ByteArray(640 * 480 * 4) { v.toByte() }, 640, 480)
 
+    private fun matchesAnswer(said: List<String>, expected: String) =
+        expected.isNotEmpty() && said.joinToString(" ") == expected
+
+    @Test fun rejectsChangedAnswers() {
+        val bill = "I see a 20 dollar bill."
+        assertTrue(matchesAnswer(listOf(bill), bill))
+        for (changed in listOf("I see a 50 dollar bill.", "$bill I see a 5 dollar bill.", "$bill Total: 20.", "I think I see a 20 dollar bill.")) {
+            assertTrue(!matchesAnswer(listOf(changed), bill))
+        }
+        val uncertain = "נראה לי שאני רואה שטר של 5 דולר. כדאי לבדוק שוב."
+        assertTrue(!matchesAnswer(listOf("אני רואה שטר של 5 דולר. כדאי לבדוק שוב."), uncertain))
+    }
+
     /** Every picture in the shared test set must lead to the expected words, exactly as on the web. */
     @Test fun sharedTestSet() = runBlocking {
         val f = File(Rig.repo, "testdata/expected.json")
@@ -22,9 +35,11 @@ class CoreTest {
         for (i in 0 until cases.length()) {
             val c = cases.getJSONObject(i); val frame = Rig.frame(File(Rig.repo, "testdata/" + c.getString("file")))
             for (lang in listOf("en", "he")) {
-                val want = c.optJSONObject(lang) ?: continue; val target = c.optString("target").ifEmpty { null }
+                val want = c.getJSONObject(lang); val target = c.optString("target").ifEmpty { null }
                 val said = Rig.said(frame, c.getString("mode"), lang, target, c.optInt("ticks", 3), today); val low = said.joinToString(" ").lowercase()
                 log.append("${c.getString("file")} | ${c.getString("mode")} | $lang | ${said.joinToString(" ¦ ")}\n")
+                val exact = want.getString("exact")
+                if (!matchesAnswer(said, exact)) bad.add("${c.getString("file")} [$lang] expected: $exact, got: ${said.joinToString(" ")}")
                 fun words(k: String) = want.optJSONArray(k)?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
                 words("contains").filter { it.lowercase() !in low }.forEach { bad.add("${c.getString("file")} [$lang] should say \"$it\" but said: ${said.joinToString(" ¦ ")}") }
                 words("never").filter { it.lowercase() in low }.forEach { bad.add("${c.getString("file")} [$lang] must not say \"$it\" but said: ${said.joinToString(" ¦ ")}") }
