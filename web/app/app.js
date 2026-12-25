@@ -62,8 +62,13 @@ function pause() { paused = true; eyes.post({ type: 'pause' }); feel.off(); spea
 function resume(q_) { paused = false; eyes.post({ type: 'resume' }); if (!q_) say('ui.ready'); paint(); }
 function playTutorial() { tutorial = true; eyes.post({ type: 'pause' }); speaker.stop(); L.raw('tutorial').forEach((t, i) => speaker.say(t, { add: i > 0 })); const w = setInterval(() => { if (!speaker.speaking || !tutorial) { clearInterval(w); tutorial = false; if (!paused) eyes.post({ type: 'resume' }); } }, 300); }
 
+function prepareEyes() {
+  if (eyes) return;
+  eyes = new Eyes({ preload: ['objects', 'seg'], then: ['depth', 'text_det', 'text_rec', 'money', 'faces'] }); wire();
+}
+
 async function begin(code) {
-  speaker.unlock(); feel.audio(); started = performance.now(); await setLang(code); $('welcome').hidden = true; $('app').hidden = false; document.title = L.t('ui.app');
+  speaker.unlock(); feel.audio(); started = performance.now(); prepareEyes(); await setLang(code); $('welcome').hidden = true; $('app').hidden = false; document.title = L.t('ui.app');
   const cam = camera(); enter(); if (!ready) say('ui.loading', null, { add: true }); $('last').focus({ preventScroll: true });
   await cam; eyes.post({ type: 'start', lang: code, strings: strings[code], fallback: strings.en, mode, target, opts: { dayFirst: !(code === 'en' && /-US$/.test(navigator.language)) } }); if (mode === 'find' && !target) $('things').showModal();
   try { wake = await navigator.wakeLock?.request('screen'); } catch { /* not allowed */ }
@@ -127,9 +132,11 @@ async function listen() {
   let got = false; r.onresult = (e) => { got = true; eyes.post({ type: 'resume' }); eyes.post({ type: 'command', text: e.results[0][0].transcript }); }; r.onend = () => { if (!got) { eyes.post({ type: 'resume' }); say('voice.notUnderstood'); } }; r.start();
 }
 
-look(); await shell(root);
+look(); shell(root, () => started === 0);
 langs = await json('core/i18n/index.json'); $('langs').innerHTML = Object.entries(langs).map(([c, n]) => `<button lang="${c}" data-lang="${c}">${n}</button>`).join(''); $('sLang').innerHTML = Object.entries(langs).map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
-eyes = new Eyes({ preload: ['objects', 'seg'], then: ['depth', 'text_det', 'text_rec', 'money', 'faces'] }); wire();
+// Do not start a second model worker in a document about to reload for threads.
+// An immediate first tap still starts the models synchronously in begin().
+if (self.crossOriginIsolated || navigator.serviceWorker?.controller || !('serviceWorker' in navigator)) prepareEyes();
 if (q.get('mode')) mode = q.get('mode');
 $('langs').onclick = (e) => { const b = e.target.closest('[data-lang]'); if (b) begin(b.dataset.lang); };
 if (store.lang && langs[store.lang] && navigator.userActivation?.hasBeenActive !== undefined) {

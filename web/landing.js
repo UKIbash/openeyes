@@ -16,7 +16,7 @@ const he = {
 };
 const $ = (id) => document.getElementById(id), root = new URL('./', location.href);
 document.querySelectorAll('[data-l]').forEach((e) => { en[e.dataset.l] ??= e.textContent; }); document.querySelectorAll('[data-la]').forEach((e) => { en[e.dataset.la] ??= e.alt; });
-let D = en, code = 'en', eyes, up, strings = {}, pick = null, speaker, fresh = true; const files = () => ({ room: 'room.jpg', sign: 'sign.jpg', letter: code === 'he' ? 'letter-he.jpg' : 'letter-en.jpg', label: code === 'he' ? 'label-he.jpg' : 'label-en.jpg', money: code === 'he' ? 'money-he.jpg' : 'money-en.jpg' }), modes = { room: 'scene', sign: 'text', letter: 'text', label: 'product', money: 'money' };
+let D = en, code = 'en', eyes, up, strings = {}, pick = null, speaker, fresh = true, interacted = false, modelsReady = false; const files = () => ({ room: 'room.jpg', sign: 'sign.jpg', letter: code === 'he' ? 'letter-he.jpg' : 'letter-en.jpg', label: code === 'he' ? 'label-he.jpg' : 'label-en.jpg', money: code === 'he' ? 'money-he.jpg' : 'money-en.jpg' }), modes = { room: 'scene', sign: 'text', letter: 'text', label: 'product', money: 'money' };
 function set(c) {
   code = c; D = c === 'he' ? he : en; document.documentElement.lang = c; document.documentElement.dir = c === 'he' ? 'rtl' : 'ltr'; document.title = D.title;
   document.querySelectorAll('[data-l]').forEach((e) => { e.textContent = D[e.dataset.l] ?? en[e.dataset.l]; }); document.querySelectorAll('[data-la]').forEach((e) => { e.alt = D[e.dataset.la] ?? en[e.dataset.la]; });
@@ -27,21 +27,23 @@ function set(c) {
 }
 const want = new URLSearchParams(location.search).get('lang') || (() => { try { return localStorage.getItem('oe-lang'); } catch { return null; } })() || (/^(he|iw)/i.test(navigator.language) ? 'he' : 'en');
 set(want === 'he' ? 'he' : 'en');
-$('lang').onclick = () => set(D.other[1]);
+$('lang').onclick = () => { interacted = true; set(D.other[1]); };
 async function start() {
   if (up) return up; const live = document.createElement('div'); // text is already in a live region; no second one needed
   speaker = new Speaker({ live, onStart: (all) => { $('heard').textContent = all; } });
   eyes = new Eyes({ preload: ['objects', 'seg'], then: ['depth', 'text_det', 'text_rec', 'money'] }); eyes.max = 1280; eyes.speaking = () => !fresh && speaker.speaking;
   eyes.on('progress', ({ p }) => { if (pick) $('status').textContent = p < 100 ? D.loading.replace('{p}', p) : D.looking; }).on('event', (e) => { if (e.kind === 'say' && pick && e.mode === modes[pick]) { fresh = false; $('status').textContent = D.done; speaker.say(e.text, e); } }).on('loadError', () => { $('status').textContent = D.failed; });
-  return (up = new Promise((r) => eyes.on('ready', r)));
+  return (up = new Promise((r) => eyes.on('ready', () => { modelsReady = true; r(); })));
 }
 $('picks').onclick = async (e) => {
-  const b = e.target.closest('[data-pick]'); if (!b) return; const k = b.dataset.pick; pick = k; const c = code;
-  document.querySelectorAll('[data-pick]').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('status').textContent = D.looking; $('heard').textContent = '';
+  const b = e.target.closest('[data-pick]'); if (!b) return; interacted = true; const k = b.dataset.pick; pick = k; const c = code;
+  document.querySelectorAll('[data-pick]').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('status').textContent = up ? D.looking : D.loading.replace('{p}', 0); $('heard').textContent = '';
   const u = start(); speaker.unlock(); speaker.stop(); const im = $('shot'); im.src = 'assets/demo/' + files()[k]; im.alt = D.picks[k]; await im.decode().catch(() => {}); eyes.source = im;
   for (const x of ['en', c]) strings[x] ||= await (await fetch(new URL(`core/i18n/${x}.json`, root))).json();
-  await u; if (pick !== k || code !== c) return; speaker.setLang(strings[c].speech_tag); fresh = true; speaker.say(strings[c].modeStart[modes[k]], { label: true }); // the demo carries the same warnings as the app
+  if (pick !== k || code !== c) return;
+  speaker.setLang(strings[c].speech_tag); if (!modelsReady) speaker.say(strings[c].ui.loading);
+  await u; if (pick !== k || code !== c) return; fresh = true; speaker.say(strings[c].modeStart[modes[k]], { label: true }); // the demo carries the same warnings as the app
   eyes.post({ type: 'start', lang: c, strings: strings[c], fallback: strings.en, mode: modes[k] });
   clearTimeout(start.t); start.t = setTimeout(() => eyes.post({ type: 'pause' }), 25000); // rest after answering
 };
-shell(root);
+shell(root, () => !interacted);

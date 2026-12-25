@@ -21,15 +21,21 @@ export class Eyes extends EventTarget {
     this.post({ type: 'frame', w: W, h: H, buf: d.data.buffer, speaking: this.speaking() }, [d.data.buffer]);
   }
 }
-/** Runs the service worker (offline + threads) and reloads once if threads need it. */
-export async function shell(root) {
+/** Install offline support. Upgrade an idle first visit to threaded inference,
+ * but never replace a page where a person has started using the app. */
+export async function shell(root, isIdle) {
   if (!('serviceWorker' in navigator)) return;
   try {
     const reg = await navigator.serviceWorker.register(new URL('sw.js', root), { scope: new URL('./', root).pathname });
-    if (!self.crossOriginIsolated && !sessionStorage.getItem('oe-reload')) {
-      const go = () => { sessionStorage.setItem('oe-reload', '1'); location.reload(); };
-      if (navigator.serviceWorker.controller) return; const w = reg.installing || reg.waiting || reg.active;
-      if (w) { if (w.state === 'activated') go(); else w.addEventListener('statechange', () => w.state === 'activated' && go()); return new Promise((r) => setTimeout(r, 4000)); }
-    }
+    if (self.crossOriginIsolated || sessionStorage.getItem('oe-reload') || navigator.serviceWorker.controller) return;
+    const w = reg.installing || reg.waiting || reg.active;
+    if (!w) return;
+    const activated = () => {
+      if (w.state !== 'activated') return;
+      w.removeEventListener('statechange', activated);
+      if (isIdle()) { sessionStorage.setItem('oe-reload', '1'); location.reload(); }
+    };
+    w.addEventListener('statechange', activated);
+    activated();
   } catch (e) { console.warn('offline mode unavailable', e); }
 }
