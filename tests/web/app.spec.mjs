@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, log } from './base.mjs'; import AxeBuilder from '@axe-core/playwright';
 const said = (p) => p.evaluate(() => window.__openeyes.speaker.log.map((x) => x.text));
 async function open(page, { q = '', lang = 'en' } = {}) {
@@ -36,4 +37,24 @@ test('works offline after the first visit, and starts quickly', async ({ page, c
 });
 for (const [f, mode, lang, want] of [['letter-en.jpg', 'text', 'en', 'Riverside Library'], ['label-he.jpg', 'product', 'he', 'ליטר אחד'], ['room.jpg', 'scene', 'en', 'air'], ['sign-exit-he.jpg', 'text', 'he', 'יציאת חירום']]) test(`browser says the right thing: ${f} ${lang}`, async ({ page }) => {
   const s = await open(page, { lang, q: pic(f, mode) }); await s.start(); await page.waitForFunction((w) => window.__openeyes.speaker.log.some((x) => x.text.includes(w)), want, { timeout: 60000 }); const t = await page.evaluate(() => { const k = window.__openeyes.ticks.filter((x) => x.ms > 60).map((x) => x.ms).sort((a, b) => a - b); return k[k.length >> 1]; }); log(`${f} ${lang}: first words ${Math.round(await page.evaluate(() => window.__openeyes.firstMs))} ms after the tap, median look ${Math.round(t)} ms: ${(await said(page)).join(' ')}`); expect(s.errors).toEqual([]);
+});
+
+const pictures = JSON.parse(readFileSync(new URL('../../testdata/expected.json', import.meta.url))).cases;
+for (const lang of ['en', 'he']) test(`complete uncertain banknote answer (${lang})`, async ({ page }) => {
+  const file = 'money-usd_5_note.jpg';
+  const expected = pictures.find((c) => c.file === 'images/' + file && c.mode === 'money');
+  const s = await open(page, { lang, q: pic(file, 'money') });
+  // Capture recognition only, without the welcome, voice or safety announcements.
+  await page.evaluate(() => {
+    const speaker = window.__openeyes.speaker, say = speaker.say.bind(speaker);
+    window.answers = [];
+    speaker.say = (text, options) => {
+      if (options?.kind === 'say') window.answers.push(text);
+      return say(text, options);
+    };
+  });
+  await s.start();
+  await page.waitForFunction((n) => window.__openeyes.ticks.length >= n, expected.ticks);
+  expect(await page.evaluate(() => window.answers.join(' '))).toBe(expected[lang].exact);
+  expect(s.errors).toEqual([]);
 });

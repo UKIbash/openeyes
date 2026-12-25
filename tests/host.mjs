@@ -1,10 +1,11 @@
+import { fileURLToPath } from 'node:url';
 // Runs the real engine with the real models on still pictures, in Node.
 import * as ort from 'onnxruntime-node';
 import sharp from 'sharp';
 import { readFileSync } from 'node:fs';
 import { Engine, Lang } from '../web/core/engine.js';
 import { makePyramid, sample } from '../web/core/sample.js';
-const ROOT = new URL('../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const strings = Object.fromEntries(['en', 'he'].map((c) => [c, JSON.parse(readFileSync(ROOT + `web/core/i18n/${c}.json`))]));
 export const lang = (c) => new Lang(c, strings[c], strings.en);
 const sessions = {};
