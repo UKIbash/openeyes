@@ -16,8 +16,14 @@ jobs:
     name: Signed APK
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    permissions: { contents: write }
+    permissions: { contents: write, actions: read }
     steps:
+      - uses: actions/checkout@v4
+        if: ${{ !startsWith(inputs.action, 'Only') }}
+      - name: Require passing push tests before publishing
+        if: ${{ github.event_name == 'push' || startsWith(inputs.action, 'Publish') }}
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: node tools/check-release.mjs
       - name: Check the signing secrets
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -30,11 +36,6 @@ jobs:
             if [ -n "${!n}" ]; then echo "$n is set" | tee -a "$GITHUB_STEP_SUMMARY"; else echo "$n is MISSING" | tee -a "$GITHUB_STEP_SUMMARY"; missing+=("$n"); fi
           done
           if [ ${#missing[@]} -gt 0 ]; then echo "::error::Missing repository secrets: ${missing[*]}"; exit 1; fi
-      - name: Publish only from main or a version tag
-        if: ${{ startsWith(inputs.action, 'Publish') && github.ref != 'refs/heads/main' && github.ref_type != 'tag' }}
-        run: echo "::error::Choose the main branch, or a v* tag, to publish."; exit 1
-      - uses: actions/checkout@v4
-        if: ${{ !startsWith(inputs.action, 'Only') }}
       - uses: actions/setup-java@v4
         if: ${{ !startsWith(inputs.action, 'Only') }}
         with: { distribution: temurin, java-version: '21' }
