@@ -202,7 +202,17 @@ export class Engine {
     // Speak the first line at once; then send whole sentences so the voice flows.
     const push = (s) => { this.say(s, { add: any }); any = true; };
     const old = this.lastText;
-    const onLine = (l) => { said.push(l.text); if (old) return; if (!l.sure) { if (buf) push(buf); buf = ''; push(L.t('text.maybe', { text: l.text })); return; } buf = buf ? buf + ' ' + l.text : l.text; if (!any || /[.!?:]$/.test(l.text) || buf.length > 140) { push(buf); buf = ''; } };
+    const speakLine = (l) => {
+      if (!l.sure) {
+        if (buf) push(buf);
+        buf = '';
+        push(L.t('text.maybe', { text: l.text }));
+        return;
+      }
+      buf = buf ? buf + ' ' + l.text : l.text;
+      if (!any || /[.!?:]$/.test(l.text) || buf.length > 140) { push(buf); buf = ''; }
+    };
+    const onLine = (l) => { said.push(l.text); if (!old) speakLine(l); };
     onLine.stopped = () => token !== this.token;
     const r = await this.ocr(ctx, { onLine }); if (token !== this.token) return 0;
     this.host.emit({ type: 'boxes', boxes: r.lines.map((l) => ({ quad: l.quad.map((v, i) => v / (i % 2 ? ctx.frame.h : ctx.frame.w)), label: '', sure: l.sure })) });
@@ -210,7 +220,11 @@ export class Engine {
       if (now - this.sayAt > 6000 && !ctx.speaking && now - this.started > 1500) { this.sayAt = now; this.say(L.t(r.count > 4 ? 'text.tooSmall' : 'text.none')); } return 250;
     }
     const all = said.join('\n'); this.doneThumb = this.thumb;
-    if (old) { if (sameText(old, all)) return 300; push(all.replace(/\n/g, ' ')); buf = ''; }
+    if (old) {
+      if (sameText(old, all)) return 300;
+      // Wait for the page comparison, then keep each line's confidence just as on the first page.
+      for (const line of r.lines) speakLine(line);
+    }
     if (buf) push(buf);
     if (r.edges) push(L.t('text.' + r.edges)); else if (r.weak) push(L.t('text.faint')); else if (r.unclear > 1 && r.unclear >= r.lines.length * 0.2) push(L.t('text.unclear'));
     this.lastText = all; this.transcript = r; return 400;
