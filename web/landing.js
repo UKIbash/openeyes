@@ -35,7 +35,16 @@ function start() {
     // The answer is already in a live region.
     speaker = new Speaker({ live: document.createElement('div'), onStart: (all) => { $('heard').textContent = all; } });
     eyes = new Eyes({ preload: ['objects', 'seg'], then: ['depth', 'text_det', 'text_rec', 'money'] }); eyes.max = 1280; eyes.speaking = () => !fresh && speaker.speaking;
-    eyes.on('progress', ({ p }) => { if (pick) $('status').textContent = p < 100 ? D.loading.replace('{p}', p) : D.looking; }).on('event', (e) => { if (e.kind === 'say' && pick && e.mode === modes[pick]) { fresh = false; $('status').textContent = D.done; speaker.say(e.text, e); } });
+    eyes.on('progress', ({ p }) => {
+      if (pick) $('status').textContent = p < 100 ? D.loading.replace('{p}', p) : D.looking;
+    }).on('event', (e) => {
+      if (e.kind !== 'say' || !pick || e.mode !== modes[pick]) return;
+      // A slow download can outlast the rest timer. Start it only after the first answer.
+      if (fresh) start.t = setTimeout(() => eyes.post({ type: 'pause' }), 25000);
+      fresh = false;
+      $('status').textContent = D.done;
+      speaker.say(e.text, e);
+    });
   } else eyes.restart();
   up = new Promise((resolve) => {
     const listeners = new AbortController();
@@ -60,7 +69,7 @@ $('picks').onclick = async (e) => {
   if (id !== attempt || eyes.failed || pick !== k || code !== c) return;
   speaker.setLang(strings[c].speech_tag); if (!modelsReady) speaker.say(strings[c].ui.loading);
   if (!(await u) || id !== attempt || pick !== k || code !== c) return; fresh = true; speaker.say(strings[c].modeStart[modes[k]], { label: true }); // the demo carries the same warnings as the app
+  clearTimeout(start.t);
   eyes.post({ type: 'start', lang: c, strings: strings[c], fallback: strings.en, mode: modes[k] });
-  clearTimeout(start.t); start.t = setTimeout(() => eyes.post({ type: 'pause' }), 25000); // rest after answering
 };
 shell(root, () => !interacted);

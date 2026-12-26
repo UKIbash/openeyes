@@ -31,3 +31,22 @@ for (const lang of ['en', 'he']) {
     expect(await page.evaluate((text) => window.__openeyes.speaker.log.filter((x) => x.text === text).length, message)).toBe(1);
   });
 }
+
+test('a slow first look does not consume the demo rest timer', async ({ page }) => {
+  await page.clock.install();
+  let release;
+  const pending = new Promise((resolve) => { release = resolve; });
+  await page.route('**/models/money.onnx*', async (route) => {
+    await pending;
+    await route.continue();
+  });
+  await page.goto('./?lang=en');
+  const request = page.waitForRequest('**/models/money.onnx*');
+  await page.click('[data-pick=money]');
+  await request;
+  await expect(page.locator('#heard')).toContainText('Money.', { timeout: 60000 });
+  // Advance only the page timer. The worker's network deadline has not elapsed.
+  await page.clock.fastForward(26000);
+  release();
+  await expect(page.locator('#status')).toContainText('Computed in this browser', { timeout: 60000 });
+});
