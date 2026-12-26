@@ -692,7 +692,7 @@
   "loadingFirst": "Downloading once, then it works without internet: {p} percent.",
   "ready": "Ready.",
   "paused": "Paused.",
-  "error": "Something went wrong. Trying again.",
+  "error": "Could not load the model. Check your connection and press the button again.",
   "privacy": "Images never leave this device. No account, no tracking. In the Android app, the phone's own voice speaks the words, and some of those voices use the internet.",
   "torch": "Flashlight",
   "torchOn": "Flashlight on.",

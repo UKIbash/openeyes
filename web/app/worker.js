@@ -1,4 +1,5 @@
 // Sees and thinks. Pictures come in from the page and never go anywhere else.
+import { download } from './download.js';
 import * as ort from '../vendor/ort/ort.wasm.min.mjs';
 import { Engine, Lang, NEEDS, parseCommand } from '../core/engine.js';
 import { makePyramid, sample } from '../core/sample.js';
@@ -9,14 +10,13 @@ ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, Math.max(1, (na
 ort.env.logLevel = 'error';
 
 let manifest, engine, running = false, paused = true, pyr = null, ctxNow = {}, frameWait = null, busy = false;
-const ready = {}, sessions = {}, got = {}; const timing = {}, loads = {}, early = {}; let later = [], spoke = false, looks = 0;
+const ready = {}, sessions = {}, got = {}; const timing = {}, loads = {}, early = {}; let incomplete = false, later = [], spoke = false, looks = 0;
 const post = (m) => self.postMessage(m);
 
-async function bytes(name) {
-  const m = manifest[name], r = await fetch(new URL(`models/${m.file}?v=${m.sha}`, base)); if (!r.ok) throw new Error(name + ' ' + r.status);
-  const buf = new Uint8Array(m.bytes), rd = r.body.getReader(); let n = 0;
-  for (;;) { const { done, value } = await rd.read(); if (done) break; buf.set(value, n); n += value.length; got[name] = n; report(); }
-  return buf;
+function bytes(name) {
+  const m = manifest[name];
+  got[name] = 0;
+  return download(new URL(`models/${m.file}?v=${m.sha}`, base), m.bytes, (n) => { got[name] = n; report(); });
 }
 let want = [], lastP = -1;
 function report() {
@@ -62,7 +62,13 @@ async function loop() {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const prefetch = async (names) => { for (const n of names) if (manifest[n] && !sessions[n]) (early[n] = bytes(n)).catch(() => {}); // download together, open one by one
   for (const n of names) if (manifest[n]) await model(n); };
-async function more() { const n = later.shift(); if (manifest[n]) await model(n).catch((e) => post({ type: 'error', message: String(e) })); if (!later.length) post({ type: 'all' }); }
+async function more() {
+  // An unused model must not interrupt the current mode or promise offline readiness.
+  // A later request for that model will retry it through infer().
+  const n = later.shift();
+  if (manifest[n]) await model(n).catch(() => { incomplete = true; });
+  if (!later.length && !incomplete) post({ type: 'all' });
+}
 
 self.onmessage = async ({ data: m }) => {
   if (m.type === 'init') {

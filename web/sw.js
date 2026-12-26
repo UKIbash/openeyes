@@ -2,7 +2,7 @@
 // several processor cores. Nothing here ever sends data.
 const VERSION = 'dev';
 const SHELL = 'oe-shell-' + VERSION, MODELS = 'oe-models';
-const FILES = ['./', 'index.html', 'theme.css', 'landing.css', 'landing.js', 'manifest.webmanifest', 'app/', 'app/index.html', 'app/app.css', 'app/app.js', 'app/client.js', 'app/worker.js', 'app/speech.js',
+const FILES = ['./', 'index.html', 'theme.css', 'landing.css', 'landing.js', 'manifest.webmanifest', 'app/', 'app/index.html', 'app/app.css', 'app/app.js', 'app/client.js', 'app/download.js', 'app/worker.js', 'app/speech.js',
   'core/engine.js', 'core/scene.js', 'core/narrator.js', 'core/find.js', 'core/text.js', 'core/product.js', 'core/sense.js', 'core/money.js', 'core/voice.js', 'core/lang.js', 'core/labels.js', 'core/sample.js',
   'core/i18n/en.json', 'core/i18n/he.json', 'core/i18n/index.json', 'models/models.json', 'assets/icons.svg', 'assets/logo.svg', 'assets/icon-192.png', 'assets/icon-512.png',
   'assets/fonts/rubik-latin-wght-normal.woff2', 'assets/fonts/rubik-hebrew-wght-normal.woff2',

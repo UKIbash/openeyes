@@ -3,7 +3,7 @@ import { Speaker } from './app/speech.js';
 const en = {
   other: ['עברית', 'he'], can: [['eye', 'People, doors and things (experimental)', '“Door on your right, some distance away.”'], ['text', 'Signs, letters and menus', '“Your appointment is on Tuesday at 10:30.”'], ['money', 'One banknote at a time', '“I see a 50 shekel note.”'], ['find', 'Finding something (experimental)', '“Cup found, slightly to your left.”'], ['product', 'Product name and amount (experimental)', '“This looks like: Oat Crackers. Amount: 250 grams.”'], ['color', 'Clothes and colors (experimental)', '“Mostly navy blue, with white.”'], ['light', 'How bright it is (experimental)', '“Dark.”'], ['users', 'Faces only, never who (experimental)', '“One person in front of you.”']],
   andL: ['Download the file on your phone and open it.', 'If Android asks, allow installing from your browser.', 'Choose a language, allow the camera, and listen.'], iosL: ['Open the page and choose a language.', 'Allow the camera and listen. The first visit downloads about 90 MB, after that it works offline.', 'To keep it: Share, then “Add to Home Screen”.'],
-  picks: { room: 'A room', sign: 'A street sign', letter: 'A letter', label: 'A package', money: 'A banknote' }, loading: 'Getting the models ready: {p} percent. This happens once.', looking: 'Looking…', done: 'Computed in this browser. The picture was not sent anywhere.', failed: 'This browser could not load the models. Please try the app page.', title: document.title,
+  picks: { room: 'A room', sign: 'A street sign', letter: 'A letter', label: 'A package', money: 'A banknote' }, loading: 'Getting the models ready: {p} percent. This happens once.', looking: 'Looking…', done: 'Computed in this browser. The picture was not sent anywhere.', failed: 'Could not load the model. Check your connection and press the button again.', title: document.title,
 };
 const he = {
   other: ['English', 'en'], skip: 'דילוג לתוכן', h1: 'מכוונים את הטלפון. שומעים מה יש שם.', lead: 'OpenEyes מקריא מכתבים, תפריטים ושלטים לאנשים עיוורים ולקויי ראייה, ומזהה שטר כסף אחד בכל פעם. הוא יכול גם לתאר אנשים, דלתות, מדרגות וחפצים שמסביב, וזה עדיין ניסיוני. הכול קורה בטלפון עצמו, בעברית ובאנגלית, ובחינם.', care: 'OpenEyes טועה לפעמים. הוא לא מחליף מקל נחייה, כלב נחייה או אימון בהתמצאות ובניידות.', apkOld: 'הקובץ לאנדרואיד הוא עדיין גרסה 0.9.0. יש בה יותר טעויות ממה שמתואר כאן: היא מסכמת שטרות, אומרת תאריכי תפוגה ונותנת מרחק במטרים. אסור לסמוך על אף אחד מאלה.', open: 'פתיחה בדפדפן', apk: 'הורדה לאנדרואיד', roomAlt: 'חדר עם דלת משמאל, פתח מימין וכיסא אדום.', bubble: 'כיסא מעט ימינה, במרחק מה.',
@@ -12,7 +12,7 @@ const he = {
   getH: 'איך מתחילים', andH: 'אנדרואיד', iosH: 'אייפון, מחשב וכל מכשיר אחר', joinH: 'נבנה על ידי מי שבא לעזור', joinP: 'OpenEyes הוא פרויקט קהילתי ברישיון MIT. אפשר לעזור גם בלי לכתוב קוד.', j1: 'לדווח על תיאור שגוי', j2: 'להוסיף שפה', j3: 'לנסות עם חבר עיוור או לקוי ראייה', j4: 'לראות את קוד המקור', foot: 'חינם וקוד פתוח.', credits: 'קרדיטים לתמונות ולמודלים',
   can: [['eye', 'אנשים, דלתות וחפצים (ניסיוני)', '״דלת מימינך, במרחק מה.״'], ['text', 'שלטים, מכתבים ותפריטים', '״הפגישה נקבעה ליום שלישי בשעה 10:30.״'], ['money', 'שטר אחד בכל פעם', '״אני רואה שטר של 50 שקל.״'], ['find', 'למצוא משהו (ניסיוני)', '״מצאתי כוס, מעט שמאלה.״'], ['product', 'שם מוצר וכמות (ניסיוני)', '״נראה שזה: חלב טרי. כמות: ליטר אחד.״'], ['color', 'בגדים וצבעים (ניסיוני)', '״בעיקר כחול כהה, עם לבן.״'], ['light', 'כמה מואר (ניסיוני)', '״חשוך.״'], ['users', 'פנים בלבד, אף פעם לא מי (ניסיוני)', '״אדם אחד לפניך.״']],
   andL: ['מורידים את הקובץ בטלפון ופותחים אותו.', 'אם אנדרואיד שואל, מאשרים התקנה מהדפדפן.', 'בוחרים שפה, מאשרים מצלמה ומקשיבים.'], iosL: ['פותחים את הדף ובוחרים שפה.', 'מאשרים מצלמה ומקשיבים. בביקור הראשון יורדים כ-90 מגה, ואחר כך הכול עובד בלי אינטרנט.', 'כדי לשמור: שיתוף, ואז ״הוספה למסך הבית״.'],
-  picks: { room: 'חדר', sign: 'שלט רחוב', letter: 'מכתב', label: 'אריזה', money: 'שטר כסף' }, loading: 'מכין את המודלים: {p} אחוז. זה קורה פעם אחת.', looking: 'מסתכל…', done: 'חושב בדפדפן הזה. התמונה לא נשלחה לשום מקום.', failed: 'הדפדפן הזה לא הצליח לטעון את המודלים. אפשר לנסות את עמוד האפליקציה.', title: 'OpenEyes: מכוונים את הטלפון, שומעים מה יש שם',
+  picks: { room: 'חדר', sign: 'שלט רחוב', letter: 'מכתב', label: 'אריזה', money: 'שטר כסף' }, loading: 'מכין את המודלים: {p} אחוז. זה קורה פעם אחת.', looking: 'מסתכל…', done: 'חושב בדפדפן הזה. התמונה לא נשלחה לשום מקום.', failed: 'לא ניתן לטעון את המודל. בדקו את החיבור לאינטרנט ולחצו שוב על הכפתור.', title: 'OpenEyes: מכוונים את הטלפון, שומעים מה יש שם',
 };
 const $ = (id) => document.getElementById(id), root = new URL('./', location.href);
 document.querySelectorAll('[data-l]').forEach((e) => { en[e.dataset.l] ??= e.textContent; }); document.querySelectorAll('[data-la]').forEach((e) => { en[e.dataset.la] ??= e.alt; });
@@ -28,21 +28,38 @@ function set(c) {
 const want = new URLSearchParams(location.search).get('lang') || (() => { try { return localStorage.getItem('oe-lang'); } catch { return null; } })() || (/^(he|iw)/i.test(navigator.language) ? 'he' : 'en');
 set(want === 'he' ? 'he' : 'en');
 $('lang').onclick = () => { interacted = true; set(D.other[1]); };
-async function start() {
-  if (up) return up; const live = document.createElement('div'); // text is already in a live region; no second one needed
-  speaker = new Speaker({ live, onStart: (all) => { $('heard').textContent = all; } });
-  eyes = new Eyes({ preload: ['objects', 'seg'], then: ['depth', 'text_det', 'text_rec', 'money'] }); eyes.max = 1280; eyes.speaking = () => !fresh && speaker.speaking;
-  eyes.on('progress', ({ p }) => { if (pick) $('status').textContent = p < 100 ? D.loading.replace('{p}', p) : D.looking; }).on('event', (e) => { if (e.kind === 'say' && pick && e.mode === modes[pick]) { fresh = false; $('status').textContent = D.done; speaker.say(e.text, e); } }).on('loadError', () => { $('status').textContent = D.failed; });
-  return (up = new Promise((r) => eyes.on('ready', () => { modelsReady = true; r(); })));
+let attempt = 0;
+function start() {
+  if (up) return up;
+  if (!eyes) {
+    // The answer is already in a live region.
+    speaker = new Speaker({ live: document.createElement('div'), onStart: (all) => { $('heard').textContent = all; } });
+    eyes = new Eyes({ preload: ['objects', 'seg'], then: ['depth', 'text_det', 'text_rec', 'money'] }); eyes.max = 1280; eyes.speaking = () => !fresh && speaker.speaking;
+    eyes.on('progress', ({ p }) => { if (pick) $('status').textContent = p < 100 ? D.loading.replace('{p}', p) : D.looking; }).on('event', (e) => { if (e.kind === 'say' && pick && e.mode === modes[pick]) { fresh = false; $('status').textContent = D.done; speaker.say(e.text, e); } });
+  } else eyes.restart();
+  up = new Promise((resolve) => {
+    const listeners = new AbortController();
+    eyes.addEventListener('ready', () => { modelsReady = true; resolve(true); }, { once: true, signal: listeners.signal });
+    eyes.addEventListener('loadError', () => {
+      listeners.abort();
+      clearTimeout(start.t);
+      up = null; modelsReady = false;
+      resolve(false);
+      if (!pick) return;
+      $('status').textContent = D.failed;
+      speaker.stop(); speaker.say(D.failed);
+    }, { once: true });
+  });
+  return up;
 }
 $('picks').onclick = async (e) => {
   const b = e.target.closest('[data-pick]'); if (!b) return; interacted = true; const k = b.dataset.pick; pick = k; const c = code;
   document.querySelectorAll('[data-pick]').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('status').textContent = up ? D.looking : D.loading.replace('{p}', 0); $('heard').textContent = '';
-  const u = start(); speaker.unlock(); speaker.stop(); const im = $('shot'); im.src = 'assets/demo/' + files()[k]; im.alt = D.picks[k]; await im.decode().catch(() => {}); eyes.source = im;
+  const id = ++attempt, u = start(); speaker.setLang(c === 'he' ? 'he-IL' : 'en-US'); speaker.unlock(); speaker.stop(); const im = $('shot'); im.src = 'assets/demo/' + files()[k]; im.alt = D.picks[k]; await im.decode().catch(() => {}); eyes.source = im;
   for (const x of ['en', c]) strings[x] ||= await (await fetch(new URL(`core/i18n/${x}.json`, root))).json();
-  if (pick !== k || code !== c) return;
+  if (id !== attempt || eyes.failed || pick !== k || code !== c) return;
   speaker.setLang(strings[c].speech_tag); if (!modelsReady) speaker.say(strings[c].ui.loading);
-  await u; if (pick !== k || code !== c) return; fresh = true; speaker.say(strings[c].modeStart[modes[k]], { label: true }); // the demo carries the same warnings as the app
+  if (!(await u) || id !== attempt || pick !== k || code !== c) return; fresh = true; speaker.say(strings[c].modeStart[modes[k]], { label: true }); // the demo carries the same warnings as the app
   eyes.post({ type: 'start', lang: c, strings: strings[c], fallback: strings.en, mode: modes[k] });
   clearTimeout(start.t); start.t = setTimeout(() => eyes.post({ type: 'pause' }), 25000); // rest after answering
 };

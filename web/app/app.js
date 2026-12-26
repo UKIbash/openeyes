@@ -51,7 +51,18 @@ function useImage(url) { return new Promise((res) => { const i = $('still'); i.o
 
 /** The name of the mode and its warning, once per entry. Choosing what to find is still the same entry. */
 function enter() { say('modeStart.' + mode, null, { label: true }); if (mode === 'find' && !target) say('find.choose', null, { add: true }); }
+function startRecognition() {
+  eyes.post({ type: 'start', lang: L.code, strings: strings[L.code], fallback: strings.en, mode, target, opts: { dayFirst: !(L.code === 'en' && /-US$/.test(navigator.language)) } });
+}
+function showFailure() {
+  const text = L.t('ui.error');
+  speaker.stop(); show(text); speaker.say(text);
+}
 function setMode(m, t) {
+  if (eyes.failed) {
+    eyes.restart();
+    startRecognition();
+  }
   if (m === mode && m !== 'find') { speaker.stop(); if (paused) resume(true); eyes.post({ type: 'again' }); return; } // pressed again: tell me now
   const entering = m !== mode; mode = m; target = t; feel.off(); speaker.stop(); clearBoxes(); if (paused) resume(true);
   if (entering) enter(); else if (!t) say('find.choose');
@@ -68,9 +79,9 @@ function prepareEyes() {
 }
 
 async function begin(code) {
-  speaker.unlock(); feel.audio(); started = performance.now(); prepareEyes(); await setLang(code); $('welcome').hidden = true; $('app').hidden = false; document.title = L.t('ui.app');
+  speaker.unlock(); feel.audio(); started = performance.now(); prepareEyes(); if (eyes.failed) eyes.restart(); await setLang(code); $('welcome').hidden = true; $('app').hidden = false; document.title = L.t('ui.app');
   const cam = camera(); enter(); if (!ready) say('ui.loading', null, { add: true }); $('last').focus({ preventScroll: true });
-  await cam; eyes.post({ type: 'start', lang: code, strings: strings[code], fallback: strings.en, mode, target, opts: { dayFirst: !(code === 'en' && /-US$/.test(navigator.language)) } }); if (mode === 'find' && !target) $('things').showModal();
+  await cam; if (eyes.failed) showFailure(); else startRecognition(); if (mode === 'find' && !target) $('things').showModal();
   try { wake = await navigator.wakeLock?.request('screen'); } catch { /* not allowed */ }
 }
 
@@ -101,8 +112,8 @@ function wire() {
     if (paused || tutorial || (e.kind === 'say' && (e.mode !== mode || (mode === 'find' && !target)))) return; // a late answer of the last mode must not sound like an answer of this one
     if (e.kind === 'say') { if (first) { first = false; window.__openeyes._f = performance.now() - started; window.__openeyes.openMs = performance.now(); } speaker.say(e.text, e); if (!store.safety) { store.safety = true; safety(); } } else if (e.kind === 'boxes') boxes(e.boxes); else if (e.kind === 'haptic') feel.haptic(e.level, e.once); else if (e.kind === 'tone') { feel.duck = speaker.speaking; feel.tone(e.freq); }
   });
-  eyes.on('tick', (t) => { const k = window.__openeyes.ticks; k.push(t); if (k.length > 200) k.shift(); }); eyes.on('error', ({ message }) => console.warn(message));
-  eyes.on('loadError', ({ message }) => { console.error(message); if (L) say('ui.error', null, { add: true }); });
+  eyes.on('tick', (t) => { const k = window.__openeyes.ticks; k.push(t); if (k.length > 200) k.shift(); });
+  eyes.on('loadError', () => { ready = false; if (L && !$('app').hidden && eyes.source) showFailure(); });
   eyes.on('command', ({ command: c }) => run(c));
   $('modes').onclick = (e) => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); };
   $('last').onclick = () => { const t = speaker.last || L.t('ui.ready'); speaker.stop(); speaker.say(t); };

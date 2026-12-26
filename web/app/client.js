@@ -1,15 +1,44 @@
 // Page side of the eyes: owns the worker, feeds it frames, forwards events.
+import { download } from './download.js';
+
 export class Eyes extends EventTarget {
   constructor({ preload, then } = {}) {
     super(); this.source = null; this.speaking = () => false; this.max = 1280;
     this.canvas = document.createElement('canvas'); this.cx = this.canvas.getContext('2d', { willReadFrequently: true });
     this.root = new URL('../', import.meta.url);
-    this.worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-    this.worker.onmessage = ({ data }) => { if (data.type === 'need') this.frame(data.full); else this.dispatchEvent(new CustomEvent(data.type, { detail: data })); };
-    this.worker.onerror = (e) => this.dispatchEvent(new CustomEvent('loadError', { detail: { message: e.message } }));
-    fetch(new URL('models/models.json', this.root)).then((r) => r.json()).then((manifest) => this.post({ type: 'init', manifest, preload, then })).catch((e) => this.dispatchEvent(new CustomEvent('loadError', { detail: { message: String(e) } })));
+    this.options = { preload, then };
+    this.restart();
   }
-  post(m, t) { this.worker.postMessage(m, t || []); }
+  restart() {
+    this.failed = false;
+    const worker = this.worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    const fail = (message) => {
+      if (worker !== this.worker || this.failed) return;
+      this.failed = true;
+      worker.terminate();
+      this.dispatchEvent(new CustomEvent('loadError', { detail: { message } }));
+    };
+    worker.onmessage = ({ data }) => {
+      if (worker !== this.worker || this.failed) return;
+      if (data.type === 'error' || data.type === 'loadError') return fail(data.message);
+      if (data.type === 'need') this.frame(data.full);
+      else this.dispatchEvent(new CustomEvent(data.type, { detail: data }));
+    };
+    worker.onerror = (e) => fail(e.message);
+    // A tap can arrive before the manifest. The worker needs init before start.
+    this.pending = [];
+    download(new URL('models/models.json', this.root)).then((bytes) => {
+      if (worker !== this.worker || this.failed) return;
+      worker.postMessage({ type: 'init', manifest: JSON.parse(new TextDecoder().decode(bytes)), ...this.options });
+      for (const m of this.pending) worker.postMessage(m);
+      this.pending = null;
+    }).catch((e) => fail(String(e)));
+  }
+  post(m, t) {
+    if (this.failed) return;
+    if (this.pending) this.pending.push(m);
+    else this.worker.postMessage(m, t || []);
+  }
   on(k, f) { this.addEventListener(k, (e) => f(e.detail)); return this; }
   /** source: <video>, <img> or canvas */
   frame(full) {
